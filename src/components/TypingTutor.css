@@ -1,0 +1,243 @@
+.typing-tutor {
+  background-color: #1e293b;
+  border-radius: 12px;
+  padding: 2rem;
+  margin: 2rem auto;
+  max-width: 800px;
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  border: 1px solid #334155;
+  text-align: left;
+}
+
+/* ── Category Selector ─────────────────────────────────────────────── */
+.category-selector {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+  background: #0f172a;
+  padding: 0.25rem;
+  border-radius: 8px;
+  border: 1px solid #334155;
+}
+
+.category-btn {
+  flex: 1;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.category-btn:hover {
+  background: #1e293b;
+  color: #94a3b8;
+}
+
+.category-btn.active {
+  background: #1e293b;
+  color: #60a5fa;
+  border-color: #3b82f6;
+}
+
+/* ── Layer Hint ────────────────────────────────────────────────────── */
+.layer-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  background: #0f172a;
+  border-radius: 6px;
+  border: 1px solid #334155;
+  font-size: 0.8rem;
+}
+
+.layer-hint-badge {
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+  font-weight: 600;
+  font-size: 0.75rem;
+  background: #3b82f6;
+  color: #fff;
+}
+
+.layer-hint-badge[data-layer='1'] {
+  background: #8b5cf6;
+}
+
+.layer-hint-badge[data-layer='2'] {
+  background: #ec4899;
+}
+
+.layer-hint-badge[data-layer='3'] {
+  background: #f59e0b;
+}
+
+.layer-hint-badge[data-layer='4'] {
+  background: #10b981;
+}
+
+.layer-hint-badge[data-layer='5'] {
+  background: #6366f1;
+}
+
+.layer-hint-badge[data-layer='6'] {
+  background: #ef4444;
+}
+
+.layer-hint-badge[data-layer='7'] {
+  background: #14b8a6;
+}
+
+.layer-hint-action {
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.tutor-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
+
+.stats {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.stat-item {
+  background: #0f172a;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  border: 1px solid #334155;
+}
+
+.stat-label {
+  margin-right: 0.5rem;
+  color: #64748b;
+}
+
+.stat-value {
+  color: #e2e8f0;
+  font-weight: 600;
+}
+
+.text-display {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  font-size: 1.5rem;
+  line-height: 1.6;
+  color: #475569;
+  background: #0f172a;
+  padding: 1.5rem;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  white-space: pre-wrap;
+  word-break: break-all;
+  position: relative;
+  min-height: 80px;
+}
+
+.char {
+  position: relative;
+  transition: color 0.1s;
+}
+
+/* Layer-colored characters (subtle underline for non-base layers) */
+.char[data-layer='1'] {
+  border-bottom: 2px solid rgba(139, 92, 246, 0.3);
+}
+
+.char[data-layer='2'] {
+  border-bottom: 2px solid rgba(236, 72, 153, 0.3);
+}
+
+.char[data-layer='3'] {
+  border-bottom: 2px solid rgba(245, 158, 11, 0.3);
+}
+
+.char.correct {
+  color: #4ade80;
+  text-shadow: 0 0 10px rgba(74, 222, 128, 0.2);
+}
+
+.char.incorrect {
+  color: #ef4444;
+  text-decoration: underline;
+  text-decoration-color: #ef4444;
+  background-color: rgba(239, 68, 68, 0.1);
+}
+
+.char.current {
+  color: #f8fafc;
+  background-color: #3b82f6;
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
+}
+
+/* Blinking cursor effect for current char */
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.7;
+  }
+}
+
+.char.current {
+  animation: blink 1.5s infinite;
+}
+
+.complete-message {
+  color: #4ade80;
+  font-weight: 700;
+  font-size: 1.2rem;
+  margin-left: 0.5rem;
+}
+
+.reset-btn {
+  background: #334155;
+  color: #e2e8f0;
+  border: none;
+  padding: 0.5rem 1.5rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+}
+
+.reset-btn:hover {
+  background: #475569;
+}
+
+/* ── Free Typing Area ──────────────────────────────────────────────── */
+.free-typing-area {
+  width: 100%;
+  height: 200px;
+  background: transparent;
+  color: #cbd5e1;
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  font-size: 1.5rem;
+  line-height: 1.6;
+  border: none;
+  outline: none;
+  resize: none;
+  padding: 0;
+}
+
+.free-typing-area::placeholder {
+  color: #475569;
+  font-style: italic;
+}

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/patbaumgartner/w-corne-visualizer/security/advisories/new
+    about: Private security reporting
+  - name: General questions and support
+    url: https://github.com/patbaumgartner/w-corne-visualizer/discussions
+    about: Ask questions, get help, and discuss the project
