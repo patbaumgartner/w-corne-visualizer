@@ -1,0 +1,73 @@
+{
+  "name": "w-corne-visualizer",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Browser-based visualizer for the W-Corne split keyboard layout with live key highlighting",
+  "license": "MIT",
+  "homepage": "https://patbaumgartner.github.io/w-corne-visualizer/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/patbaumgartner/w-corne-visualizer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/patbaumgartner/w-corne-visualizer/issues"
+  },
+  "keywords": [
+    "corne",
+    "keyboard",
+    "split-keyboard",
+    "qmk",
+    "vial",
+    "keymap",
+    "visualizer",
+    "typing-tutor",
+    "key-highlighting"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsgo -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsgo -b --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "knip": "knip",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "audit:prod": "npm audit --omit=dev",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test:coverage && npm run build"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@typescript/native-preview": "^7.0.0-dev.20260707.2",
+    "@vitejs/plugin-react": "^6.4.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/eslint-plugin": "^1.6.28",
+    "eslint": "^10.17.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "jsdom": "^31.3.0",
+    "knip": "^6.48.0",
+    "prettier": "^3.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

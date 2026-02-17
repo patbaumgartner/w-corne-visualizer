@@ -1,0 +1,34 @@
+# Normalize line endings: let Git handle EOL automatically, storing LF in the repo.
+* text=auto eol=lf
+
+# Explicit text types
+*.ts       text
+*.tsx      text
+*.js       text
+*.jsx      text
+*.json     text
+*.css      text
+*.html     text
+*.md       text
+*.yml      text
+*.yaml     text
+*.sh       text eol=lf
+*.xml      text
+
+# Windows-specific scripts keep CRLF
+*.bat      text eol=crlf
+*.cmd      text eol=crlf
+
+# Binary assets — never diff, never EOL-normalize
+*.png      binary
+*.jpg      binary
+*.jpeg     binary
+*.gif      binary
+*.webp     binary
+*.woff     binary
+*.woff2    binary
+*.ico      binary
+*.svg      text
+
+# Lockfiles: treat as generated, collapse in diffs/reviews
+package-lock.json  linguist-generated=true -diff
