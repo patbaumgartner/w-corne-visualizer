@@ -35,7 +35,7 @@ Other scripts:
 npm run build          # typecheck + production build
 npm test               # run the unit tests
 npm run test:coverage  # tests with a 100% coverage gate
-npm run check          # typecheck + lint + format + coverage + build
+npm run check          # typecheck + lint + knip + format + coverage + build
 ```
 
 ## How it works

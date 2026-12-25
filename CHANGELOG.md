@@ -10,6 +10,11 @@ All notable user-facing changes are recorded here. The project follows Semantic 
 - Contributing guidelines with development setup
 - Security reporting policy
 - Code of conduct
+- Knip dead-code check in `npm run check` and CI
+
+### Changed
+
+- `package-lock.json` is now tracked intentionally (it was listed in `.gitignore` while committed, which risked reproducible `npm ci` builds)
 
 ### Security
 
