@@ -33,3 +33,9 @@
   perspective: 1000px;
   margin-top: 2rem;
 }
+
+.instructions p {
+  color: #94a3b8;
+  font-size: 0.9rem;
+  margin: 2rem 0 0;
+}

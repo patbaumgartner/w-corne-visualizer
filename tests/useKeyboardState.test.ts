@@ -32,16 +32,16 @@ function buildTestLayout(): Layout {
     L_R0_C0: makeBinding({
       label: 'MO(6)',
       subLabel: 'MO',
-      holdAction: { type: 'layer', layer: 6 },
+      holdAction: { type: 'layer', layer: 6, activation: 'momentary' },
       rawCode: 'MO(6)',
-    }),
+    }), // no fallback code, we'll use a different key for tests below
     L_R0_C1: makeBinding({ label: 'A', char: 'a', code: ['KeyA'], rawCode: 'KC_A' }),
     L_R0_C2: makeBinding({
       label: 'W',
       char: 'w',
       code: ['KeyW'],
       subLabel: 'LT 1',
-      holdAction: { type: 'layer', layer: 1 },
+      holdAction: { type: 'layer', layer: 1, activation: 'tap' },
       rawCode: 'LT1(KC_W)',
     }),
     L_R0_C3: makeBinding({
@@ -51,7 +51,8 @@ function buildTestLayout(): Layout {
       rawCode: 'L?',
     }),
     L_R0_C4: makeBinding({
-      label: 'NoSubLabel',
+      label: 'NoActivation',
+      subLabel: 'NoSubLabel',
       holdAction: { type: 'layer', layer: 4 },
       rawCode: 'L4',
     }),
@@ -61,7 +62,6 @@ function buildTestLayout(): Layout {
       holdAction: { type: 'modifier', modifier: 'LGui' },
       rawCode: 'LGUI_T(KC_T)',
     }),
-    CUSTOM_KEY: makeBinding({ label: 'Custom', rawCode: 'CUSTOM' }),
     L_T1: makeBinding({
       label: 'Space',
       char: ' ',
@@ -79,7 +79,7 @@ function buildTestLayout(): Layout {
       label: 'Space',
       code: ['Space'],
       subLabel: 'MO',
-      holdAction: { type: 'layer', layer: 3 },
+      holdAction: { type: 'layer', layer: 3, activation: 'momentary' },
       rawCode: 'MO(3)',
     }),
   });
@@ -112,6 +112,7 @@ describe('useKeyboardState', () => {
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('tracks active keys and ignores unknown or repeated keydowns', () => {
@@ -205,14 +206,14 @@ describe('useKeyboardState', () => {
     expect(result.current.currentLayerIndex).toBe(1);
   });
 
-  it('handles layer switches without a numeric target or sublabel and non-layer hold actions', () => {
+  it('handles layer switches without a numeric target, activation mode, or modifier hold actions', () => {
     const { result } = renderHook(() => useKeyboardState());
 
     press('KeyE'); // holdAction.type === 'layer', layer === undefined
     expect(result.current.currentLayerIndex).toBe(0);
     release('KeyE');
 
-    press('KeyR'); // holdAction.type === 'layer', layer 4, no subLabel
+    press('KeyR'); // holdAction.type === 'layer', layer 4, but no activation mode
     expect(result.current.currentLayerIndex).toBe(0);
     release('KeyR');
 
@@ -253,5 +254,130 @@ describe('useKeyboardState', () => {
     press('KeyA');
     release('KeyA');
     expect(result.current.activeKeys.size).toBe(0);
+  });
+
+  it('keeps the first key when several positions share an event code', () => {
+    layoutState.layout = {
+      id: 'dup',
+      name: 'Dup',
+      description: '',
+      layers: [
+        makeLayer('layer-0', 'Base', {
+          FIRST: makeBinding({ label: 'First', code: ['KeyA'], rawCode: 'KC_A' }),
+          SECOND: makeBinding({ label: 'Second', code: ['KeyA'], rawCode: 'KC_A' }),
+        }),
+      ],
+    };
+    const { result } = renderHook(() => useKeyboardState());
+
+    press('KeyA');
+    expect(result.current.activeKeys.has('FIRST')).toBe(true);
+    expect(result.current.activeKeys.has('SECOND')).toBe(false);
+    release('KeyA');
+  });
+
+  it('clears held keys and layer overrides when the window blurs', () => {
+    const { result } = renderHook(() => useKeyboardState());
+
+    press('Tab'); // MO(6) via fallback from L_R0_C0 → layer 6 held active
+    expect(result.current.currentLayerIndex).toBe(6);
+
+    act(() => {
+      window.dispatchEvent(new Event('blur'));
+    });
+
+    expect(result.current.activeKeys.size).toBe(0);
+    expect(result.current.currentLayerIndex).toBe(0);
+  });
+
+  it('cancels pending layer-tap timers when the window blurs', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useKeyboardState());
+
+    press('KeyW'); // LT1 pending
+    act(() => {
+      window.dispatchEvent(new Event('blur'));
+    });
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+
+    expect(result.current.currentLayerIndex).toBe(0);
+  });
+
+  it('clears held state when the document becomes hidden', () => {
+    const { result } = renderHook(() => useKeyboardState());
+
+    press('Tab'); // MO(6) via fallback
+    expect(result.current.currentLayerIndex).toBe(6);
+
+    // While visible, a visibilitychange is a no-op.
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(result.current.currentLayerIndex).toBe(6);
+
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    expect(result.current.activeKeys.size).toBe(0);
+    expect(result.current.currentLayerIndex).toBe(0);
+  });
+
+  it('cancels pending layer-tap timers on unmount', () => {
+    vi.useFakeTimers();
+    const { unmount } = renderHook(() => useKeyboardState());
+
+    press('KeyW'); // LT1 pending
+    expect(vi.getTimerCount()).toBe(1);
+
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+  });
+
+  it('handles keys with no code and no fallback (renders but does not activate)', () => {
+    layoutState.layout = {
+      id: 'no-code',
+      name: 'NoCode',
+      description: '',
+      layers: [
+        makeLayer('layer-0', 'Base', {
+          NO_CODE_KEY: makeBinding({ label: 'NoCode', rawCode: 'KC_NO_CODE' }),
+        }),
+      ],
+    };
+    const { result } = renderHook(() => useKeyboardState());
+
+    // Tab has no binding in this layout (we replaced it), so pressing Tab should
+    // result in no active keys, matching the "no code, no fallback" branch.
+    press('Tab');
+    expect(result.current.activeKeys.size).toBe(0);
+    release('Tab');
+
+    // Now press an unmapped key
+    press('UnmappedKey');
+    expect(result.current.activeKeys.size).toBe(0);
+    release('UnmappedKey');
+  });
+
+  it('does not clear state when clearHeldState is called on empty state', () => {
+    const { result } = renderHook(() => useKeyboardState());
+
+    // State is already empty
+    expect(result.current.activeKeys.size).toBe(0);
+    expect(result.current.currentLayerIndex).toBe(0);
+
+    act(() => {
+      window.dispatchEvent(new Event('blur'));
+    });
+
+    expect(result.current.activeKeys.size).toBe(0);
+    expect(result.current.currentLayerIndex).toBe(0);
   });
 });

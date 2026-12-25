@@ -28,9 +28,16 @@ export const Keyboard: React.FC<KeyboardProps> = ({
         {allLayers.map((layer, index) => (
           <button
             key={layer.id}
+            type="button"
             className={`layer-tab ${index === currentLayerIndex ? 'active' : ''}`}
-            onClick={() => onLayerChange(index)}
-            title={layer.name}
+            aria-pressed={index === currentLayerIndex}
+            onClick={(e) => {
+              // A mouse-clicked button should not keep focus: leaving it there
+              // would let Space/Enter during a typing exercise re-trigger it.
+              // Keyboard activation (detail === 0) keeps focus for navigation.
+              if (e.detail > 0) e.currentTarget.blur();
+              onLayerChange(index);
+            }}
           >
             <span className="layer-tab-number">{index}</span>
             <span className="layer-tab-name">{layer.name}</span>

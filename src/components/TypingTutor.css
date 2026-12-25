@@ -132,6 +132,10 @@
   font-weight: 600;
 }
 
+.stat-error {
+  color: #ef4444;
+}
+
 .text-display {
   font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
   font-size: 1.5rem;

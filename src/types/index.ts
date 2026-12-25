@@ -12,6 +12,15 @@ export interface KeyPosition {
 export interface HoldAction {
   type: 'layer' | 'modifier';
   layer?: number; // For LT/MO
+  /**
+   * How a layer hold-action activates its target layer:
+   * - `'momentary'` (QMK `MO(n)`): activates immediately on press, deactivates on release.
+   * - `'tap'` (QMK `LT(n)(code)`): activates after a hold delay; a quick tap
+   *   sends the inner keycode instead of switching layers.
+   *
+   * Logic must key off this field, never off display strings like `subLabel`.
+   */
+  activation?: 'momentary' | 'tap';
   modifier?: string; // For mod-tap: 'LGui', 'LAlt', 'LCtl', 'LSft', etc.
 }
 

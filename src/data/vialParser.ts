@@ -325,7 +325,7 @@ function parseKeycode(raw: string | number): KeyBinding {
       subLabel: `LT ${layerNum}`,
       char: tapChar,
       code: eventCode ? [eventCode] : [],
-      holdAction: { type: 'layer', layer: layerNum },
+      holdAction: { type: 'layer', layer: layerNum, activation: 'tap' },
       rawCode: rawStr,
     };
   }
@@ -338,7 +338,7 @@ function parseKeycode(raw: string | number): KeyBinding {
       label: `MO(${layerNum})`,
       subLabel: LAYER_NAMES[layerNum] ?? `L${layerNum}`,
       code: [],
-      holdAction: { type: 'layer', layer: layerNum },
+      holdAction: { type: 'layer', layer: layerNum, activation: 'momentary' },
       rawCode: rawStr,
     };
   }

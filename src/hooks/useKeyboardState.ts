@@ -3,22 +3,87 @@ import type { Layout, Layer, KeyBinding } from '../types';
 import { defaultLayouts } from '../data/defaultLayouts';
 import { resolveBinding } from '../data/vialParser';
 
+/** How long an LT (layer-tap) key must be held before it activates its layer. */
+const LT_HOLD_DELAY_MS = 200;
+
+/**
+ * Fallback physical key codes for matrix positions whose binding carries no
+ * standard event.code (e.g. `MO(6)`), keyed by QWERTY position. This lets the
+ * split Corne layout be simulated on an ordinary keyboard.
+ *
+ * Only consulted for bindings without explicit codes; every other key is
+ * mapped from its parsed `event.code`s.
+ */
+const FALLBACK_KEY_CODES: Record<string, string> = {
+  // Left hand
+  L_R0_C0: 'Tab',
+  L_R0_C1: 'KeyQ',
+  L_R0_C2: 'KeyW',
+  L_R0_C3: 'KeyE',
+  L_R0_C4: 'KeyR',
+  L_R0_C5: 'KeyT',
+  L_R1_C0: 'CapsLock',
+  L_R1_C1: 'KeyA',
+  L_R1_C2: 'KeyS',
+  L_R1_C3: 'KeyD',
+  L_R1_C4: 'KeyF',
+  L_R1_C5: 'KeyG',
+  L_R2_C0: 'ShiftLeft',
+  L_R2_C1: 'KeyZ',
+  L_R2_C2: 'KeyX',
+  L_R2_C3: 'KeyC',
+  L_R2_C4: 'KeyV',
+  L_R2_C5: 'KeyB',
+  // Left thumbs
+  L_T1: 'Space',
+  L_T2: 'AltLeft',
+  L_T3: 'MetaLeft',
+
+  // Right hand (inner column first, pinky outermost)
+  R_R0_C0: 'KeyY',
+  R_R0_C1: 'KeyU',
+  R_R0_C2: 'KeyI',
+  R_R0_C3: 'KeyO',
+  R_R0_C4: 'KeyP',
+  R_R0_C5: 'BracketLeft',
+  R_R1_C0: 'KeyH',
+  R_R1_C1: 'KeyJ',
+  R_R1_C2: 'KeyK',
+  R_R1_C3: 'KeyL',
+  R_R1_C4: 'Semicolon',
+  R_R1_C5: 'Quote',
+  R_R2_C1: 'KeyN',
+  R_R2_C2: 'KeyM',
+  R_R2_C3: 'Comma',
+  R_R2_C4: 'Period',
+  R_R2_C5: 'Slash',
+  // Right thumbs
+  R_T1: 'Enter',
+  R_T2: 'Backspace',
+  R_T3: 'Delete',
+
+  // Outer column extras
+  L_R3_C0: 'ControlLeft',
+  L_R3_C1: 'Escape',
+  R_R3_C3: 'ContextMenu',
+  R_R3_C4: 'MetaRight',
+  R_R3_C5: 'AltRight',
+};
+
 export function useKeyboardState() {
   const [activeKeys, setActiveKeys] = useState<Set<string>>(new Set());
   const [layout] = useState<Layout>(defaultLayouts[0]);
 
-  // We actively track the 'base' layer the user selected (usually 0, but tabs can change it)
-  // plus any temporary overrides from held keys.
+  // The layer selected via the tabs (usually 0), plus any temporary overrides
+  // from held MO/LT keys.
   const [selectedLayerIndex, setSelectedLayerIndex] = useState<number>(0);
   const [activeLayerStack, setActiveLayerStack] = useState<Map<string, number>>(new Map());
 
   const allLayers = layout.layers;
 
-  // Derived current layer index: max(selected, ...active_overrides)
-  // Actually, usually the topmost active layer wins.
+  // The topmost active layer wins; without held layer keys the selected layer shows.
   const currentLayerIndex = useMemo(() => {
     if (activeLayerStack.size === 0) return selectedLayerIndex;
-    // Find the highest layer index in the stack
     let highest = selectedLayerIndex;
     for (const layerIdx of activeLayerStack.values()) {
       if (layerIdx > highest) highest = layerIdx;
@@ -26,86 +91,20 @@ export function useKeyboardState() {
     return highest;
   }, [selectedLayerIndex, activeLayerStack]);
 
-  // ─── Create a static map of Physical Key Code -> Key ID (based on Layer 0) ───
-  // This allows us to simulate the Corne layout on a standard keyboard.
-  // e.g. Physical 'Space' -> 'L_T1' (if mapped there on Layer 0)
-  //
-  // We also define a fallback map for keys that don't have a standard code (like MO/TO)
-  // based on QWERTY position.
+  // ─── Static map of physical KeyboardEvent.code → Corne key ID (layer 0) ───
   const codeToKeyIdMap = useMemo(() => {
     const map = new Map<string, string>();
     const baseLayer = allLayers[0];
     if (!baseLayer) return map;
 
-    // Fallback QWERTY map for keys without codes (e.g., MO, TO)
-    const DEFAULT_KEY_CODES: Record<string, string> = {
-      // Left Hand
-      L_R0_C0: 'Tab',
-      L_R0_C1: 'KeyQ',
-      L_R0_C2: 'KeyW',
-      L_R0_C3: 'KeyE',
-      L_R0_C4: 'KeyR',
-      L_R0_C5: 'KeyT',
-      L_R1_C0: 'CapsLock',
-      L_R1_C1: 'KeyA',
-      L_R1_C2: 'KeyS',
-      L_R1_C3: 'KeyD',
-      L_R1_C4: 'KeyF',
-      L_R1_C5: 'KeyG',
-      L_R2_C0: 'ShiftLeft',
-      L_R2_C1: 'KeyZ',
-      L_R2_C2: 'KeyX',
-      L_R2_C3: 'KeyC',
-      L_R2_C4: 'KeyV',
-      L_R2_C5: 'KeyB',
-      // Left Thumbs
-      L_T1: 'Space',
-      L_T2: 'AlLeft',
-      L_T3: 'MetaLeft',
-
-      // Right Hand (assuming standard split mapping)
-      R_R0_C0: 'KeyY',
-      R_R0_C1: 'KeyU',
-      R_R0_C2: 'KeyI',
-      R_R0_C3: 'KeyO',
-      R_R0_C4: 'KeyP',
-      R_R0_C5: 'BracketLeft',
-      R_R1_C0: 'KeyH',
-      R_R1_C1: 'KeyJ',
-      R_R1_C2: 'KeyK',
-      R_R1_C3: 'KeyL',
-      R_R1_C4: 'Semicolon',
-      R_R1_C5: 'Quote',
-      R_R2_C1: 'KeyN',
-      R_R2_C2: 'KeyM',
-      R_R2_C3: 'Comma',
-      R_R2_C4: 'Period',
-      R_R2_C5: 'Slash',
-      // Right Thumbs
-      R_T1: 'Enter',
-      R_T2: 'Backspace',
-      R_T3: 'Delete',
-
-      // Outer Columns (extra keys)
-      L_R3_C0: 'ControlLeft', // LCtrl
-      L_R3_C1: 'Escape', // Tab (moved position, but maybe user uses Escape physically?) - wait, Vil says Tab is at L_R3_C1 in original...
-      // Actually, we should just map reasonable defaults.
-      R_R3_C3: 'ContextMenu', // Menu
-      R_R3_C4: 'MetaRight', // RGui
-      R_R3_C5: 'AltRight', // RAlt
-    };
-
     for (const [keyId, binding] of Object.entries(baseLayer.bindings)) {
-      // Priority 1: Use explicit codes from the binding (e.g. KC_A -> KeyA)
-      if (binding.code.length > 0) {
-        binding.code.forEach((c) => map.set(c, keyId));
-      }
-      // Priority 2: Use fallback if no code is present (e.g. MO(6))
-      else {
-        const fallbackCode = DEFAULT_KEY_CODES[keyId];
-        if (fallbackCode) {
-          map.set(fallbackCode, keyId);
-        }
+      const fallback = FALLBACK_KEY_CODES[keyId];
+      const codes = binding.code.length > 0 ? binding.code : fallback ? [fallback] : [];
+      for (const code of codes) {
+        // First one wins: when a code maps to several matrix positions (e.g.
+        // KC_ESC on both the top-left key and a thumb key), the first position
+        // in row-major order owns the highlight.
+        if (!map.has(code)) map.set(code, keyId);
       }
     }
     return map;
@@ -137,7 +136,39 @@ export function useKeyboardState() {
     [allLayers],
   );
 
-  const resolvedLayer = getResolvedLayer(currentLayerIndex);
+  // Memoized so the key listeners below are only re-attached when the shown
+  // layer actually changes, not on every render.
+  const resolvedLayer = useMemo(
+    () => getResolvedLayer(currentLayerIndex),
+    [getResolvedLayer, currentLayerIndex],
+  );
+
+  /** Release every held key, pending layer switch, and LT timer. */
+  const clearHeldState = useCallback(() => {
+    setActiveKeys((prev) => (prev.size > 0 ? new Set() : prev));
+    setActiveLayerStack((prev) => (prev.size > 0 ? new Map() : prev));
+    for (const timerId of ltTimersRef.current.values()) clearTimeout(timerId);
+    ltTimersRef.current.clear();
+  }, []);
+
+  // Keys stay visually "down" if their keyup is missed (window blur via
+  // Alt-Tab, switching tabs, …), so reset held state when the window loses
+  // focus, and cancel any pending LT timers when the hook unmounts.
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.hidden) clearHeldState();
+    };
+    window.addEventListener('blur', clearHeldState);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    const timers = ltTimersRef;
+    return () => {
+      window.removeEventListener('blur', clearHeldState);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      for (const timerId of timers.current.values()) clearTimeout(timerId);
+      timers.current.clear();
+    };
+  }, [clearHeldState]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -153,29 +184,21 @@ export function useKeyboardState() {
         return next;
       });
 
-      // 2. Check the binding ON THE CURRENTLY ACTIVE LAYER
-      // (Standard behavior: layer switches affect subsequent key presses,
-      // but holding a key that is already down doesn't change its function usually.
-      // However, here we are pressing a NEW key described by e.code)
-      const binding = resolvedLayer.bindings[keyId];
-      if (!binding) return;
+      // 2. Layer-switching keys act on the layer active at press time:
+      //    MO activates immediately, LT activates after the hold delay
+      //    (a quick tap sends the inner keycode instead).
+      const action = resolvedLayer.bindings[keyId]?.holdAction;
+      if (action?.type !== 'layer' || typeof action.layer !== 'number') return;
+      const targetLayer = action.layer;
 
-      // 3. Handle Layer Switching Logic
-      const action = binding.holdAction;
-      if (action?.type === 'layer' && typeof action.layer === 'number') {
-        const targetLayer = action.layer;
-
-        // If it's a Momentary Layer (MO), switch immediately
-        if (binding.subLabel?.startsWith('MO')) {
+      if (action.activation === 'momentary') {
+        setActiveLayerStack((prev) => new Map(prev).set(keyId, targetLayer));
+      } else if (action.activation === 'tap') {
+        const timerId = window.setTimeout(() => {
+          ltTimersRef.current.delete(keyId);
           setActiveLayerStack((prev) => new Map(prev).set(keyId, targetLayer));
-        }
-        // If it's a Layer Tap (LT), wait 200ms
-        else if (binding.subLabel?.startsWith('LT')) {
-          const timerId = window.setTimeout(() => {
-            setActiveLayerStack((prev) => new Map(prev).set(keyId, targetLayer));
-          }, 200); // 200ms delay
-          ltTimersRef.current.set(keyId, timerId);
-        }
+        }, LT_HOLD_DELAY_MS);
+        ltTimersRef.current.set(keyId, timerId);
       }
     };
 
@@ -214,7 +237,7 @@ export function useKeyboardState() {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [codeToKeyIdMap, resolvedLayer]); // Dependency on resolvedLayer ensures we use current bindings
+  }, [codeToKeyIdMap, resolvedLayer]);
 
   return {
     activeKeys,

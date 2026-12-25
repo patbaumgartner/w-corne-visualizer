@@ -126,14 +126,14 @@ describe('parseVialLayout', () => {
       subLabel: 'LT 1',
       char: ' ',
       code: ['Space'],
-      holdAction: { type: 'layer', layer: 1 },
+      holdAction: { type: 'layer', layer: 1, activation: 'tap' },
       rawCode: 'LT1(KC_SPACE)',
     });
     expect(b.L_R1_C4).toEqual({
       label: 'KC_UNKNOWN',
       subLabel: 'LT 2',
       code: [],
-      holdAction: { type: 'layer', layer: 2 },
+      holdAction: { type: 'layer', layer: 2, activation: 'tap' },
       rawCode: 'LT2(KC_UNKNOWN)',
     });
 
@@ -142,14 +142,14 @@ describe('parseVialLayout', () => {
       label: 'MO(6)',
       subLabel: 'Gaming',
       code: [],
-      holdAction: { type: 'layer', layer: 6 },
+      holdAction: { type: 'layer', layer: 6, activation: 'momentary' },
       rawCode: 'MO(6)',
     });
     expect(b.L_R1_C5).toEqual({
       label: 'MO(9)',
       subLabel: 'L9',
       code: [],
-      holdAction: { type: 'layer', layer: 9 },
+      holdAction: { type: 'layer', layer: 9, activation: 'momentary' },
       rawCode: 'MO(9)',
     });
 
